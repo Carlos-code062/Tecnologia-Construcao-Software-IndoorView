@@ -1,3 +1,6 @@
 node_modules/
 api/dados/campanhas.json
 api/dados/*.tmp
+api/dados/*.db
+api/dados/*.db-wal
+api/dados/*.db-shm

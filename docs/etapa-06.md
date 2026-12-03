@@ -1,5 +1,7 @@
 # Etapa 06 — API REST da aplicação
 
+> **Nota de atualização:** a versão entregue nesta etapa está preservada na tag Git `etapa-06`. Na Etapa 07 a API passou a usar um banco SQLite e o contrato da campanha mudou: `anunciante` virou `anuncianteId`, `estabelecimento` virou `estabelecimentoId` e os ids passaram a ser números inteiros. Os exemplos deste documento valem para a tag `etapa-06`; para a versão atual, veja [etapa-07.md](etapa-07.md).
+
 Nesta etapa o IndoorView passa a ter um servidor próprio. A API, feita em **Node.js com Express**, disponibiliza o recurso principal do sistema, **campanhas**, com consulta, consulta individual, criação, alteração (PUT e PATCH) e exclusão. Os dados trafegam em JSON, os códigos HTTP seguem o resultado de cada operação e todos os erros usam o mesmo formato.
 
 O front-end das etapas anteriores continua funcionando como antes, no GitHub Pages, com o serviço simulado da Etapa 05. A integração da interface com esta API fica para a próxima etapa.

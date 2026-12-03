@@ -1,106 +1,82 @@
-import { randomUUID } from "node:crypto";
-import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { ErroApi } from "../erros.js";
-import { validarCampanha, CAMPOS_EDITAVEIS } from "../dominio/campanha.js";
+import { protegido } from "../banco/erros-banco.js";
 
-const pastaDados = resolve(dirname(fileURLToPath(import.meta.url)), "../../dados");
-export const ARQUIVO_PADRAO = resolve(pastaDados, "campanhas.json");
-const ARQUIVO_INICIAL = resolve(pastaDados, "campanhas-iniciais.json");
+// A consulta junta (JOIN) as três tabelas para devolver os nomes do anunciante e do estabelecimento.
+const SELECAO = `
+  SELECT c.id, c.nome,
+         c.anunciante_id AS anuncianteId, a.nome AS anuncianteNome,
+         c.descricao, c.inicio, c.fim,
+         c.estabelecimento_id AS estabelecimentoId, e.nome AS estabelecimentoNome,
+         c.criado_em AS criadoEm, c.atualizado_em AS atualizadoEm
+    FROM campanhas c
+    JOIN anunciantes a      ON a.id = c.anunciante_id
+    JOIN estabelecimentos e ON e.id = c.estabelecimento_id`;
 
-/**
- * Repositório das campanhas com persistência em arquivo JSON.
- * Somente este módulo conhece o formato de armazenamento: trocar o arquivo por
- * SQLite em uma etapa futura não exige alterar rotas nem controladores.
- */
-export function criarRepositorio(arquivo = ARQUIVO_PADRAO) {
-  let campanhas = null;
-  let fila = Promise.resolve();
+const RESTRICOES = {
+  chaveEstrangeira: ["referencia", "O anunciante ou o estabelecimento informado não existe."]
+};
 
-  async function carregar() {
-    if (campanhas) return campanhas;
-    let texto;
-    try {
-      texto = await readFile(arquivo, "utf8");
-    } catch (erro) {
-      if (erro.code !== "ENOENT") throw new ErroApi(500, "ERRO_ARMAZENAMENTO", "Não foi possível ler os dados armazenados.");
-      // Primeira execução: cria o arquivo de dados a partir das campanhas de exemplo.
-      texto = await readFile(ARQUIVO_INICIAL, "utf8");
-      await gravarArquivo(JSON.parse(texto));
-    }
-    let dados;
-    try { dados = JSON.parse(texto); } catch { dados = null; }
-    const valido = Array.isArray(dados) &&
-      dados.every(item => item && typeof item.id === "string" && item.id !== "" &&
-        CAMPOS_EDITAVEIS.every(campo => typeof item[campo] === "string") &&
-        validarCampanha(item).length === 0) &&
-      new Set(dados.map(item => item.id)).size === dados.length;
-    if (!valido) {
-      // Não sobrescreve: o arquivo pode ser corrigido manualmente.
-      throw new ErroApi(500, "DADOS_INVALIDOS", "Os dados armazenados estão inválidos. Nenhuma informação foi sobrescrita.");
-    }
-    campanhas = dados;
-    return campanhas;
-  }
+const linha = registro => (registro ? { ...registro } : null);
 
-  async function gravarArquivo(lista) {
-    // Grava em arquivo temporário e renomeia, para não deixar o JSON pela metade.
-    await mkdir(dirname(arquivo), { recursive: true });
-    const temporario = arquivo + ".tmp";
-    await writeFile(temporario, JSON.stringify(lista, null, 2) + "\n", "utf8");
-    await rename(temporario, arquivo);
-  }
+function parametros(dados) {
+  return {
+    $nome: dados.nome,
+    $anuncianteId: dados.anuncianteId,
+    $descricao: dados.descricao,
+    $inicio: dados.inicio,
+    $fim: dados.fim,
+    $estabelecimentoId: dados.estabelecimentoId,
+    $agora: new Date().toISOString()
+  };
+}
 
-  // Executa uma alteração por vez, evitando que duas requisições gravem ao mesmo tempo.
-  function emSequencia(operacao) {
-    const resultado = fila.then(async () => {
-      const atuais = await carregar();
-      const { lista, retorno } = operacao(atuais);
-      if (lista !== atuais) {
-        try { await gravarArquivo(lista); }
-        catch { throw new ErroApi(500, "ERRO_ARMAZENAMENTO", "Não foi possível salvar os dados."); }
-        campanhas = lista;
-      }
-      return retorno;
-    });
-    fila = resultado.catch(() => {});
-    return resultado;
-  }
+// Repositório de campanhas (SQLite). Somente este módulo conhece as tabelas e o SQL das campanhas.
+export function criarRepositorioCampanhas(db) {
+  const sql = {
+    listar: db.prepare(SELECAO + `
+      WHERE ($anuncianteId IS NULL OR c.anunciante_id = $anuncianteId)
+        AND ($estabelecimentoId IS NULL OR c.estabelecimento_id = $estabelecimentoId)
+      ORDER BY c.id`),
+    buscar: db.prepare(SELECAO + " WHERE c.id = $id"),
+    inserir: db.prepare(`
+      INSERT INTO campanhas (nome, anunciante_id, descricao, inicio, fim, estabelecimento_id, criado_em, atualizado_em)
+      VALUES ($nome, $anuncianteId, $descricao, $inicio, $fim, $estabelecimentoId, $agora, $agora)`),
+    atualizar: db.prepare(`
+      UPDATE campanhas
+         SET nome = $nome, anunciante_id = $anuncianteId, descricao = $descricao, inicio = $inicio,
+             fim = $fim, estabelecimento_id = $estabelecimentoId, atualizado_em = $agora
+       WHERE id = $id`),
+    excluir: db.prepare("DELETE FROM campanhas WHERE id = $id")
+  };
+  const buscar = id => linha(sql.buscar.get({ $id: id }));
 
   return {
-    async listar() {
-      return [...await carregar()];
+    // filtros: { anuncianteId, estabelecimentoId } — null significa "sem filtro".
+    async listar({ anuncianteId = null, estabelecimentoId = null } = {}) {
+      return protegido(() => sql.listar.all({ $anuncianteId: anuncianteId, $estabelecimentoId: estabelecimentoId }).map(linha));
     },
 
     async buscar(id) {
-      return (await carregar()).find(item => item.id === id) ?? null;
+      return protegido(() => buscar(id));
     },
 
-    criar(dados) {
-      return emSequencia(atuais => {
-        const agora = new Date().toISOString();
-        const nova = { id: randomUUID(), ...dados, criadoEm: agora, atualizadoEm: agora };
-        return { lista: [...atuais, nova], retorno: nova };
-      });
+    async criar(dados) {
+      return protegido(() => {
+        const { lastInsertRowid } = sql.inserir.run(parametros(dados));
+        return buscar(Number(lastInsertRowid));
+      }, RESTRICOES);
     },
 
-    // Substitui os campos editáveis; retorna null se o id não existir.
-    atualizar(id, dados) {
-      return emSequencia(atuais => {
-        const existente = atuais.find(item => item.id === id);
-        if (!existente) return { lista: atuais, retorno: null };
-        const atualizada = { ...existente, ...dados, id, atualizadoEm: new Date().toISOString() };
-        return { lista: atuais.map(item => item.id === id ? atualizada : item), retorno: atualizada };
-      });
+    // Grava todos os campos editáveis; retorna null se o id não existir.
+    async atualizar(id, dados) {
+      return protegido(() => {
+        const { changes } = sql.atualizar.run({ ...parametros(dados), $id: id });
+        return changes ? buscar(id) : null;
+      }, RESTRICOES);
     },
 
-    // Retorna true se excluiu, false se o id não existir.
-    excluir(id) {
-      return emSequencia(atuais => {
-        if (!atuais.some(item => item.id === id)) return { lista: atuais, retorno: false };
-        return { lista: atuais.filter(item => item.id !== id), retorno: true };
-      });
+    // Retorna true se excluiu e false se o id não existir.
+    async excluir(id) {
+      return protegido(() => sql.excluir.run({ $id: id }).changes > 0);
     }
   };
 }
