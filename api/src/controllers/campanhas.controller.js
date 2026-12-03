@@ -1,117 +1,108 @@
 import { ErroApi } from "../erros.js";
-import { STATUS, lerEntrada, validarCampanha, apresentar, calcularStatus, normalizarTexto } from "../dominio/campanha.js";
-
-// Exige corpo JSON nas operações de escrita.
-function exigirJson(req) {
-  const tamanho = req.get("content-length");
-  const semCorpo = !req.get("transfer-encoding") && (tamanho === undefined || Number(tamanho) === 0);
-  if (semCorpo) throw new ErroApi(400, "CORPO_AUSENTE", "Envie os dados da campanha no corpo da requisição, em JSON.");
-  if (!req.is("application/json")) throw new ErroApi(415, "TIPO_NAO_SUPORTADO", "Envie o corpo em JSON com o cabeçalho Content-Type: application/json.");
-}
-
-// Lê e valida o corpo. Corpo que não é objeto gera 400; regras de campo geram 422.
-function lerCorpo(req, idDaRota) {
-  const { valores, detalhes } = lerEntrada(req.body, idDaRota);
-  if (detalhes.some(item => item.campo === "corpo")) {
-    throw new ErroApi(400, "CORPO_INVALIDO", detalhes[0].mensagem);
-  }
-  if (detalhes.length) throw new ErroApi(422, "VALIDACAO", "Existem campos inválidos.", detalhes);
-  return valores;
-}
-
-// Campanha completa (POST e PUT), sempre com os campos na mesma ordem.
-function campanhaCompleta(valores) {
-  return {
-    nome: valores.nome,
-    anunciante: valores.anunciante,
-    descricao: valores.descricao ?? "",
-    inicio: valores.inicio,
-    fim: valores.fim,
-    estabelecimento: valores.estabelecimento
-  };
-}
-
-function validarOuFalhar(campanha) {
-  const detalhes = validarCampanha(campanha);
-  if (detalhes.length) throw new ErroApi(422, "VALIDACAO", "Existem campos inválidos.", detalhes);
-}
+import { normalizarTexto } from "../dominio/entrada.js";
+import {
+  STATUS, REGRAS_CAMPANHA, CAMPOS_CAMPANHA, campanhaCompleta, validarCampanha, apresentarCampanha, calcularStatus, hojeLocal
+} from "../dominio/campanha.js";
+import {
+  exigirJson, idDaRota, lerCorpo, falharSeInvalido, exigirAlgumCampo, lerBusca, lerFiltroId,
+  falharSeParametroInvalido, somente
+} from "./comum.js";
 
 function naoEncontrada(id) {
-  return new ErroApi(404, "NAO_ENCONTRADA", "Campanha com id \"" + id + "\" não encontrada.");
+  return new ErroApi(404, "NAO_ENCONTRADA", "Campanha com id " + id + " não encontrada.");
 }
 
-export function criarControlador(repositorio) {
+// O controlador recebe os repositórios prontos: não sabe qual banco está sendo usado.
+export function criarControladorCampanhas({ campanhas, anunciantes, estabelecimentos }) {
+  // Regras de campo + existência do anunciante e do estabelecimento no banco.
+  async function validar(dados) {
+    const detalhes = validarCampanha(dados);
+    if (Number.isInteger(dados.anuncianteId) && !await anunciantes.buscar(dados.anuncianteId)) {
+      detalhes.push({ campo: "anuncianteId", mensagem: "Não existe anunciante com id " + dados.anuncianteId + "." });
+    }
+    if (Number.isInteger(dados.estabelecimentoId) && !await estabelecimentos.buscar(dados.estabelecimentoId)) {
+      detalhes.push({ campo: "estabelecimentoId", mensagem: "Não existe estabelecimento com id " + dados.estabelecimentoId + "." });
+    }
+    falharSeInvalido(detalhes);
+  }
+
+  async function buscarOuFalhar(id) {
+    const campanha = await campanhas.buscar(id);
+    if (!campanha) throw naoEncontrada(id);
+    return campanha;
+  }
+
+  async function gravar(id, dados) {
+    const atualizada = await campanhas.atualizar(id, dados);
+    if (!atualizada) throw naoEncontrada(id);
+    return atualizada;
+  }
+
   return {
-    // GET /api/campanhas?status=ativa&busca=academia
+    // GET /api/campanhas?status=ativa&busca=academia&anuncianteId=1&estabelecimentoId=2
     async listar(req, res) {
-      const { status, busca } = req.query;
+      const { status, busca, anuncianteId, estabelecimentoId } = req.query;
       const detalhes = [];
       if (status !== undefined && (typeof status !== "string" || !STATUS.includes(status))) {
         detalhes.push({ campo: "status", mensagem: "Use um destes valores: " + STATUS.join(", ") + "." });
       }
-      if (busca !== undefined && (typeof busca !== "string" || busca.length > 80)) {
-        detalhes.push({ campo: "busca", mensagem: "Informe um único texto de até 80 caracteres." });
-      }
-      if (detalhes.length) throw new ErroApi(400, "PARAMETRO_INVALIDO", "Parâmetros de consulta inválidos.", detalhes);
+      const termo = normalizarTexto(lerBusca(busca, detalhes));
+      const filtros = {
+        anuncianteId: lerFiltroId(anuncianteId, "anuncianteId", detalhes),
+        estabelecimentoId: lerFiltroId(estabelecimentoId, "estabelecimentoId", detalhes)
+      };
+      falharSeParametroInvalido(detalhes);
 
-      const termo = busca ? normalizarTexto(busca) : "";
-      const campanhas = (await repositorio.listar()).filter(item =>
-        (!status || calcularStatus(item) === status) &&
-        (!termo || normalizarTexto(item.nome + " " + item.anunciante).includes(termo))
+      // Anunciante e estabelecimento são filtrados no SQL. Status depende da data de hoje e
+      // a busca ignora acentos; por isso esses dois filtros são aplicados aqui.
+      const hoje = hojeLocal();
+      const lista = (await campanhas.listar(filtros)).filter(item =>
+        (!status || calcularStatus(item, hoje) === status) &&
+        (!termo || normalizarTexto(item.nome + " " + item.anuncianteNome).includes(termo))
       );
-      res.status(200).json(campanhas.map(apresentar));
+      res.status(200).json(lista.map(item => apresentarCampanha(item, hoje)));
     },
 
     // GET /api/campanhas/:id
     async buscar(req, res) {
-      const campanha = await repositorio.buscar(req.params.id);
-      if (!campanha) throw naoEncontrada(req.params.id);
-      res.status(200).json(apresentar(campanha));
+      res.status(200).json(apresentarCampanha(await buscarOuFalhar(idDaRota(req))));
     },
 
     // POST /api/campanhas
     async criar(req, res) {
       exigirJson(req);
-      const dados = campanhaCompleta(lerCorpo(req, null));
-      validarOuFalhar(dados);
-      const criada = await repositorio.criar(dados);
-      res.status(201).location("/api/campanhas/" + encodeURIComponent(criada.id)).json(apresentar(criada));
+      const dados = campanhaCompleta(lerCorpo(req, REGRAS_CAMPANHA));
+      await validar(dados);
+      const criada = await campanhas.criar(dados);
+      res.status(201).location("/api/campanhas/" + criada.id).json(apresentarCampanha(criada));
     },
 
     // PUT /api/campanhas/:id — substitui todos os campos editáveis.
     async substituir(req, res) {
+      const id = idDaRota(req);
       exigirJson(req);
-      const { id } = req.params;
-      if (!await repositorio.buscar(id)) throw naoEncontrada(id);
-      const dados = campanhaCompleta(lerCorpo(req, id));
-      validarOuFalhar(dados);
-      const atualizada = await repositorio.atualizar(id, dados);
-      if (!atualizada) throw naoEncontrada(id);
-      res.status(200).json(apresentar(atualizada));
+      await buscarOuFalhar(id);
+      const dados = campanhaCompleta(lerCorpo(req, REGRAS_CAMPANHA, id));
+      await validar(dados);
+      res.status(200).json(apresentarCampanha(await gravar(id, dados)));
     },
 
     // PATCH /api/campanhas/:id — altera apenas os campos enviados.
     async alterarParcial(req, res) {
+      const id = idDaRota(req);
       exigirJson(req);
-      const { id } = req.params;
-      const existente = await repositorio.buscar(id);
-      if (!existente) throw naoEncontrada(id);
-      const valores = lerCorpo(req, id);
-      if (!Object.keys(valores).length) {
-        throw new ErroApi(422, "VALIDACAO", "Envie ao menos um campo para alterar.", [
-          { campo: "corpo", mensagem: "Campos aceitos: nome, anunciante, descricao, inicio, fim, estabelecimento." }
-        ]);
-      }
-      validarOuFalhar({ ...existente, ...valores });
-      const atualizada = await repositorio.atualizar(id, valores);
-      if (!atualizada) throw naoEncontrada(id);
-      res.status(200).json(apresentar(atualizada));
+      const existente = await buscarOuFalhar(id);
+      const valores = lerCorpo(req, REGRAS_CAMPANHA, id);
+      exigirAlgumCampo(valores, CAMPOS_CAMPANHA);
+      const dados = { ...somente(CAMPOS_CAMPANHA, existente), ...valores };
+      await validar(dados);
+      res.status(200).json(apresentarCampanha(await gravar(id, dados)));
     },
 
     // DELETE /api/campanhas/:id
     async excluir(req, res) {
-      const excluiu = await repositorio.excluir(req.params.id);
-      if (!excluiu) throw naoEncontrada(req.params.id);
+      const id = idDaRota(req);
+      if (!await campanhas.excluir(id)) throw naoEncontrada(id);
       res.status(204).end();
     }
   };

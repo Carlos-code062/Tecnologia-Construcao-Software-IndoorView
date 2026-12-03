@@ -1,19 +1,21 @@
 // Regras de negócio da campanha no servidor.
-// São as mesmas regras do front-end (src/js/dominio.js), agora aplicadas também na API,
+// São as mesmas regras do front-end (src/js/dominio.js), aplicadas também na API,
 // porque o servidor não pode confiar apenas na validação feita no navegador.
-
-export const ESTABELECIMENTOS = {
-  academia: "Academia Power Fit",
-  mercado: "Mercado Central",
-  shopping: "Shopping Centro"
-};
+import { validarTextoObrigatorio } from "./entrada.js";
 
 export const STATUS = ["ativa", "futura", "encerrada"];
 
-export const CAMPOS_EDITAVEIS = ["nome", "anunciante", "descricao", "inicio", "fim", "estabelecimento"];
+export const REGRAS_CAMPANHA = {
+  textos: ["nome", "descricao", "inicio", "fim"],
+  inteiros: ["anuncianteId", "estabelecimentoId"],
+  somenteLeitura: ["status", "anuncianteNome", "estabelecimentoNome", "criadoEm", "atualizadoEm"],
+  substituidos: {
+    anunciante: "Desde a Etapa 07, informe anuncianteId: o id de um anunciante cadastrado.",
+    estabelecimento: "Desde a Etapa 07, informe estabelecimentoId: o id de um estabelecimento cadastrado."
+  }
+};
 
-// Campos calculados pelo servidor: se o cliente enviar, são ignorados.
-const CAMPOS_SOMENTE_LEITURA = ["status", "estabelecimentoNome", "criadoEm", "atualizadoEm"];
+export const CAMPOS_CAMPANHA = ["nome", "anuncianteId", "descricao", "inicio", "fim", "estabelecimentoId"];
 
 export function dataValida(valor) {
   if (typeof valor !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(valor) || valor.startsWith("0000")) return false;
@@ -33,56 +35,25 @@ export function calcularStatus(campanha, hoje = hojeLocal()) {
   return "ativa";
 }
 
-export function normalizarTexto(texto) {
-  return String(texto).trim().toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[̀-ͯ]/g, "");
+// Campanha com todos os campos editáveis (POST, PUT e PATCH depois de juntar com os dados atuais).
+export function campanhaCompleta(valores) {
+  return {
+    nome: valores.nome,
+    anuncianteId: valores.anuncianteId,
+    descricao: valores.descricao ?? "",
+    inicio: valores.inicio,
+    fim: valores.fim,
+    estabelecimentoId: valores.estabelecimentoId
+  };
 }
 
-function ehObjeto(valor) {
-  return valor !== null && typeof valor === "object" && !Array.isArray(valor);
-}
-
-/**
- * Lê o corpo enviado pelo cliente.
- * Retorna { valores, detalhes }: valores contém apenas os campos editáveis enviados,
- * já com espaços removidos; detalhes contém os erros encontrados por campo.
- * idDaRota: na alteração, o "id" do corpo só é aceito se for igual ao da URL.
- */
-export function lerEntrada(corpo, idDaRota = null) {
-  if (!ehObjeto(corpo)) {
-    return { valores: {}, detalhes: [{ campo: "corpo", mensagem: "O corpo da requisição deve ser um objeto JSON." }] };
-  }
-  const valores = {};
-  const detalhes = [];
-  for (const [campo, valor] of Object.entries(corpo)) {
-    if (campo === "id") {
-      if (idDaRota === null) detalhes.push({ campo, mensagem: "O id é gerado pelo servidor e não deve ser enviado." });
-      else if (valor !== idDaRota) detalhes.push({ campo, mensagem: "O id do corpo é diferente do id da URL." });
-      continue;
-    }
-    if (CAMPOS_SOMENTE_LEITURA.includes(campo)) continue;
-    if (!CAMPOS_EDITAVEIS.includes(campo)) {
-      detalhes.push({ campo, mensagem: "Campo não permitido." });
-      continue;
-    }
-    if (typeof valor !== "string") {
-      detalhes.push({ campo, mensagem: "O valor deve ser um texto." });
-      continue;
-    }
-    valores[campo] = valor.trim();
-  }
-  return { valores, detalhes };
-}
-
-// Valida a campanha completa (após juntar os dados enviados com os existentes, no PATCH).
+// Regras de campo. A existência do anunciante e do estabelecimento é conferida no banco.
 export function validarCampanha(campanha) {
   const detalhes = [];
-  const texto = (campo, rotulo) => {
-    const valor = campanha[campo];
-    if (valor === undefined || valor === "") detalhes.push({ campo, mensagem: rotulo + " é obrigatório." });
-    else if (valor.length < 3 || valor.length > 80) detalhes.push({ campo, mensagem: rotulo + " deve ter entre 3 e 80 caracteres." });
-  };
-  texto("nome", "O nome");
-  texto("anunciante", "O anunciante");
+  validarTextoObrigatorio(campanha, "nome", "O nome", detalhes);
+  if (campanha.anuncianteId === undefined || campanha.anuncianteId === null) {
+    detalhes.push({ campo: "anuncianteId", mensagem: "O anunciante é obrigatório." });
+  }
   if (campanha.descricao !== undefined && campanha.descricao.length > 500) {
     detalhes.push({ campo: "descricao", mensagem: "A descrição deve ter no máximo 500 caracteres." });
   }
@@ -95,19 +66,13 @@ export function validarCampanha(campanha) {
   if (inicioOk && fimOk && campanha.fim < campanha.inicio) {
     detalhes.push({ campo: "fim", mensagem: "O término não pode ser anterior ao início." });
   }
-  if (campanha.estabelecimento === undefined || campanha.estabelecimento === "") {
-    detalhes.push({ campo: "estabelecimento", mensagem: "O estabelecimento é obrigatório." });
-  } else if (!Object.hasOwn(ESTABELECIMENTOS, campanha.estabelecimento)) {
-    detalhes.push({ campo: "estabelecimento", mensagem: "Use um destes valores: " + Object.keys(ESTABELECIMENTOS).join(", ") + "." });
+  if (campanha.estabelecimentoId === undefined || campanha.estabelecimentoId === null) {
+    detalhes.push({ campo: "estabelecimentoId", mensagem: "O estabelecimento é obrigatório." });
   }
   return detalhes;
 }
 
-// Representação enviada ao cliente: dados gravados + campos calculados.
-export function apresentar(campanha) {
-  return {
-    ...campanha,
-    estabelecimentoNome: ESTABELECIMENTOS[campanha.estabelecimento],
-    status: calcularStatus(campanha)
-  };
+// Representação enviada ao cliente: dados gravados + status calculado pela data de hoje.
+export function apresentarCampanha(campanha, hoje = hojeLocal()) {
+  return { ...campanha, status: calcularStatus(campanha, hoje) };
 }

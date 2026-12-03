@@ -40,37 +40,44 @@ Servidor (implementado na Etapa 06, pasta `api/`):
 
 Persistência:
 
-- Etapa 06: arquivo JSON gerenciado pela API (`api/dados/`).
-- Banco de dados SQLite previsto para uma etapa futura (não implementado).
+- Banco de dados relacional **SQLite** (módulo `node:sqlite` do Node.js), implementado na Etapa 07, com as tabelas `anunciantes`, `estabelecimentos` e `campanhas`.
+- Etapa 06: arquivo JSON gerenciado pela API (substituído pelo banco na Etapa 07).
 
 ## Etapa atual
 
-Etapa 06 — API REST da aplicação
+Etapa 07 — Persistência e CRUD com banco de dados
 
-A pasta `api/` contém o servidor em Node.js/Express, que disponibiliza o recurso **campanhas** com os seguintes endpoints:
+A pasta `api/` contém o servidor em Node.js/Express. Os dados ficam em um banco SQLite (`api/dados/indoorview.db`), criado automaticamente na primeira execução, e continuam gravados quando a API é reiniciada. Cada campanha pertence a um anunciante e é exibida em um estabelecimento (chaves estrangeiras).
 
 | Método | Rota | Operação |
 | --- | --- | --- |
-| GET | `/api/campanhas` | Consulta (filtros `?status=` e `?busca=`) |
+| GET | `/api/anunciantes` | Consulta (filtro `?busca=`) |
+| GET | `/api/anunciantes/:id` | Consulta individual |
+| GET | `/api/anunciantes/:id/campanhas` | Campanhas do anunciante |
+| POST | `/api/anunciantes` | Criação |
+| PUT / PATCH | `/api/anunciantes/:id` | Alteração completa / parcial |
+| DELETE | `/api/anunciantes/:id` | Exclusão (recusada se houver campanhas) |
+| GET | `/api/estabelecimentos` e `/api/estabelecimentos/:id` | Consulta |
+| GET | `/api/campanhas` | Consulta (filtros `?status=`, `?busca=`, `?anuncianteId=`, `?estabelecimentoId=`) |
 | GET | `/api/campanhas/:id` | Consulta individual |
 | POST | `/api/campanhas` | Criação |
-| PUT | `/api/campanhas/:id` | Alteração completa |
-| PATCH | `/api/campanhas/:id` | Alteração parcial |
+| PUT / PATCH | `/api/campanhas/:id` | Alteração completa / parcial |
 | DELETE | `/api/campanhas/:id` | Exclusão |
 
-A API usa JSON, retorna códigos HTTP coerentes (200, 201, 204, 400, 404, 405, 413, 415, 422 e 500), valida as entradas e informa os erros sempre no mesmo formato. A documentação completa, com exemplos de requisições e respostas, está em [docs/etapa-06.md](docs/etapa-06.md).
+A API usa JSON, valida as entradas, trata os erros do banco (nome repetido, vínculo entre registros, banco indisponível) e informa os erros sempre no mesmo formato. O modelo do banco, as entidades, os relacionamentos, as instruções de criação e os exemplos de CRUD estão em [docs/etapa-07.md](docs/etapa-07.md).
 
 ### Executar a API
 
-Requer [Node.js](https://nodejs.org/) 20 ou superior.
+Requer [Node.js](https://nodejs.org/) 22.13 ou superior.
 
 ```bash
 cd api
 npm install
+npm run banco:criar   # opcional: a API também cria o banco ao iniciar
 npm start
 ```
 
-A API fica disponível em `http://localhost:3000/api/campanhas`. Testes automatizados: `npm test`, dentro da pasta `api`.
+A API fica disponível em `http://localhost:3000/api/campanhas`. Testes automatizados: `npm test`, dentro da pasta `api`. Para recriar o banco com os dados iniciais: `npm run banco:resetar`.
 
 A coleção do Postman está em `api/postman/IndoorView-API.postman_collection.json` e também pode ser importada no Insomnia.
 
@@ -80,7 +87,7 @@ Para executar a interface, abra a pasta no VS Code e use **Open with Live Server
 
 Alternativa com Python instalado: execute `python -m http.server 8000 --directory src` na raiz do projeto e acesse `http://localhost:8000/index.html`.
 
-A interface também está publicada no GitHub Pages. Ela mantém as funcionalidades das Etapas 04 e 05: cadastro validado, edição, pesquisa e filtro, modal de detalhes, resumo dinâmico e comunicação assíncrona com o serviço simulado, que grava no navegador. A integração da interface com a API da Etapa 06 fica para a próxima etapa. Execute por HTTP/HTTPS (Live Server ou GitHub Pages), não abrindo o HTML diretamente por `file://`.
+A interface também está publicada no GitHub Pages. Ela mantém as funcionalidades das Etapas 04 e 05: cadastro validado, edição, pesquisa e filtro, modal de detalhes, resumo dinâmico e comunicação assíncrona com o serviço simulado, que grava no navegador. A integração da interface com a API fica para a próxima etapa. Execute por HTTP/HTTPS (Live Server ou GitHub Pages), não abrindo o HTML diretamente por `file://`.
 
 As tags anteriores preservam suas respectivas entregas.
 
@@ -92,3 +99,4 @@ As tags anteriores preservam suas respectivas entregas.
 - Etapa 04: [Interatividade, testes e evidências](docs/etapa-04.md)
 - Etapa 05: [Modularização, serviço assíncrono e demonstração](docs/etapa-05.md)
 - Etapa 06: [API REST, endpoints e exemplos](docs/etapa-06.md)
+- Etapa 07: [Banco de dados, modelo e exemplos de CRUD](docs/etapa-07.md)

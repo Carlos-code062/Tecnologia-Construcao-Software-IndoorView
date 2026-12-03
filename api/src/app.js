@@ -1,9 +1,25 @@
 import express from "express";
-import { ErroApi, corpoErro } from "./erros.js";
+import { ErroApi, ErroPersistencia, corpoErro } from "./erros.js";
 import { criarRotasCampanhas } from "./routes/campanhas.routes.js";
+import { criarRotasAnunciantes } from "./routes/anunciantes.routes.js";
+import { criarRotasEstabelecimentos } from "./routes/estabelecimentos.routes.js";
 
-// Monta a aplicação sem iniciar o servidor, o que permite testá-la.
-export function criarApp(repositorio) {
+// Como cada tipo de erro do banco é informado ao cliente.
+const RESPOSTA_PERSISTENCIA = {
+  conflito: [409, "CONFLITO"],
+  vinculo: [409, "VINCULO"],
+  referencia: [422, "REFERENCIA_INVALIDA"],
+  restricao: [422, "RESTRICAO_BANCO"],
+  ocupado: [503, "BANCO_OCUPADO"],
+  corrompido: [500, "BANCO_CORROMPIDO"],
+  falha: [500, "ERRO_BANCO"]
+};
+
+/**
+ * Monta a aplicação sem iniciar o servidor, o que permite testá-la.
+ * Recebe os repositórios prontos: a API não importa nada do banco de dados.
+ */
+export function criarApp(repositorios) {
   const app = express();
   app.disable("x-powered-by");
 
@@ -21,13 +37,19 @@ export function criarApp(repositorio) {
   app.get("/", (req, res) => {
     res.json({
       nome: "API do IndoorView",
-      versao: "1.0.0",
-      recursos: { campanhas: "/api/campanhas" },
-      documentacao: "docs/etapa-06.md"
+      versao: "2.0.0",
+      recursos: {
+        campanhas: "/api/campanhas",
+        anunciantes: "/api/anunciantes",
+        estabelecimentos: "/api/estabelecimentos"
+      },
+      documentacao: "docs/etapa-07.md"
     });
   });
 
-  app.use("/api/campanhas", criarRotasCampanhas(repositorio));
+  app.use("/api/campanhas", criarRotasCampanhas(repositorios));
+  app.use("/api/anunciantes", criarRotasAnunciantes(repositorios));
+  app.use("/api/estabelecimentos", criarRotasEstabelecimentos(repositorios));
 
   // Rota inexistente.
   app.use((req, res, next) => {
@@ -39,6 +61,11 @@ export function criarApp(repositorio) {
     if (res.headersSent) return next(erro);
     if (erro instanceof ErroApi) {
       return res.status(erro.status).json(corpoErro(erro.codigo, erro.message, erro.detalhes));
+    }
+    if (erro instanceof ErroPersistencia) {
+      const [status, codigo] = RESPOSTA_PERSISTENCIA[erro.tipo] ?? RESPOSTA_PERSISTENCIA.falha;
+      if (status >= 500) console.error("[banco]", erro.message, erro.cause?.message ?? "");
+      return res.status(status).json(corpoErro(codigo, erro.message));
     }
     // Erros gerados pelo leitor de JSON do Express.
     if (erro.type === "entity.parse.failed") {

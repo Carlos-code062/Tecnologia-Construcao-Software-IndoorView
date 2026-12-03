@@ -1,0 +1,41 @@
+{
+  "estabelecimentos": [
+    { "id": 1, "nome": "Academia Power Fit", "endereco": "Rua das Palmeiras, 120 - Centro" },
+    { "id": 2, "nome": "Mercado Central", "endereco": "Avenida Brasil, 455 - Setor Norte" },
+    { "id": 3, "nome": "Shopping Centro", "endereco": "Praça da Matriz, 10 - Centro" }
+  ],
+  "anunciantes": [
+    { "id": 1, "nome": "Academia Fit", "telefone": "(62) 3333-1001", "email": "contato@academiafit.example" },
+    { "id": 2, "nome": "Restaurante Sabor", "telefone": "(62) 3333-1002", "email": "contato@restaurantesabor.example" },
+    { "id": 3, "nome": "Loja Tech", "telefone": "(62) 99999-1003", "email": "vendas@lojatech.example" }
+  ],
+  "campanhas": [
+    {
+      "id": 1,
+      "nome": "Campanha Academia Fit",
+      "anuncianteId": 1,
+      "descricao": "Divulgação dos planos da academia.",
+      "inicio": "2026-08-25",
+      "fim": "2026-09-25",
+      "estabelecimentoId": 1
+    },
+    {
+      "id": 2,
+      "nome": "Campanha Restaurante Sabor",
+      "anuncianteId": 2,
+      "descricao": "Divulgação do cardápio do restaurante.",
+      "inicio": "2026-09-01",
+      "fim": "2026-09-30",
+      "estabelecimentoId": 2
+    },
+    {
+      "id": 3,
+      "nome": "Campanha Loja Tech",
+      "anuncianteId": 3,
+      "descricao": "Ofertas de produtos de tecnologia.",
+      "inicio": "2026-08-01",
+      "fim": "2026-08-20",
+      "estabelecimentoId": 3
+    }
+  ]
+}
