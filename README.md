@@ -29,9 +29,8 @@ O sistema permitirá gerenciar:
 
 Cliente:
 
-- HTML
-- CSS
-- JavaScript (módulos ES)
+- **React 19** com React Router e Vite (interface final, Etapa 08, pasta `web/`)
+- HTML, CSS e JavaScript com módulos ES (interface das Etapas 02 a 05, pasta `src/`)
 
 Servidor (implementado na Etapa 06, pasta `api/`):
 
@@ -45,7 +44,29 @@ Persistência:
 
 ## Etapa atual
 
-Etapa 07 — Persistência e CRUD com banco de dados
+Etapa 08 — Aplicação com framework front-end
+
+A pasta `web/` contém a interface final em **React**, que consome a API própria. Ela tem a jornada completa de campanhas (consultar → visualizar → criar → editar → excluir), o cadastro de anunciantes, filtros, estados de carregamento e tratamento de erros. Os detalhes, a explicação de como o React organiza componentes e estado, e as evidências estão em [docs/etapa-08.md](docs/etapa-08.md).
+
+### Executar a aplicação completa
+
+Requer [Node.js](https://nodejs.org/) 22.22 ou superior.
+
+```bash
+cd web
+npm install
+npm run build
+
+cd ../api
+npm install
+npm start
+```
+
+Abra `http://localhost:3000`: a API também serve a interface React compilada. Para desenvolver com recarga automática, use `npm start` na pasta `api` e `npm run dev` na pasta `web` (endereço `http://localhost:5173`).
+
+Testes da interface: `npm test` e `npm run test:e2e` (este usa o Microsoft Edge), dentro da pasta `web`.
+
+## API e banco de dados (Etapas 06 e 07)
 
 A pasta `api/` contém o servidor em Node.js/Express. Os dados ficam em um banco SQLite (`api/dados/indoorview.db`), criado automaticamente na primeira execução, e continuam gravados quando a API é reiniciada. Cada campanha pertence a um anunciante e é exibida em um estabelecimento (chaves estrangeiras).
 
@@ -66,7 +87,7 @@ A pasta `api/` contém o servidor em Node.js/Express. Os dados ficam em um banco
 
 A API usa JSON, valida as entradas, trata os erros do banco (nome repetido, vínculo entre registros, banco indisponível) e informa os erros sempre no mesmo formato. O modelo do banco, as entidades, os relacionamentos, as instruções de criação e os exemplos de CRUD estão em [docs/etapa-07.md](docs/etapa-07.md).
 
-### Executar a API
+### Executar só a API
 
 Requer [Node.js](https://nodejs.org/) 22.13 ou superior.
 
@@ -81,13 +102,13 @@ A API fica disponível em `http://localhost:3000/api/campanhas`. Testes automati
 
 A coleção do Postman está em `api/postman/IndoorView-API.postman_collection.json` e também pode ser importada no Insomnia.
 
-### Executar o front-end
+### Interface antiga (Etapas 02 a 05)
 
-Para executar a interface, abra a pasta no VS Code e use **Open with Live Server** em `src/index.html`. Use sempre o mesmo endereço e a mesma porta para acessar seus dados.
+Para executar a interface anterior, em HTML, CSS e JavaScript puro, abra a pasta no VS Code e use **Open with Live Server** em `src/index.html`. Use sempre o mesmo endereço e a mesma porta para acessar seus dados.
 
 Alternativa com Python instalado: execute `python -m http.server 8000 --directory src` na raiz do projeto e acesse `http://localhost:8000/index.html`.
 
-A interface também está publicada no GitHub Pages. Ela mantém as funcionalidades das Etapas 04 e 05: cadastro validado, edição, pesquisa e filtro, modal de detalhes, resumo dinâmico e comunicação assíncrona com o serviço simulado, que grava no navegador. A integração da interface com a API fica para a próxima etapa. Execute por HTTP/HTTPS (Live Server ou GitHub Pages), não abrindo o HTML diretamente por `file://`.
+A interface também está publicada no GitHub Pages. Ela mantém as funcionalidades das Etapas 04 e 05: cadastro validado, edição, pesquisa e filtro, modal de detalhes, resumo dinâmico e comunicação assíncrona com o serviço simulado, que grava no navegador. A interface que usa a API é a de React (pasta `web/`). Execute por HTTP/HTTPS (Live Server ou GitHub Pages), não abrindo o HTML diretamente por `file://`.
 
 As tags anteriores preservam suas respectivas entregas.
 
@@ -100,3 +121,4 @@ As tags anteriores preservam suas respectivas entregas.
 - Etapa 05: [Modularização, serviço assíncrono e demonstração](docs/etapa-05.md)
 - Etapa 06: [API REST, endpoints e exemplos](docs/etapa-06.md)
 - Etapa 07: [Banco de dados, modelo e exemplos de CRUD](docs/etapa-07.md)
+- Etapa 08: [Interface em React, componentes, estado e jornada completa](docs/etapa-08.md)

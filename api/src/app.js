@@ -1,4 +1,5 @@
 import express from "express";
+import { join } from "node:path";
 import { ErroApi, ErroPersistencia, corpoErro } from "./erros.js";
 import { criarRotasCampanhas } from "./routes/campanhas.routes.js";
 import { criarRotasAnunciantes } from "./routes/anunciantes.routes.js";
@@ -18,8 +19,9 @@ const RESPOSTA_PERSISTENCIA = {
 /**
  * Monta a aplicação sem iniciar o servidor, o que permite testá-la.
  * Recebe os repositórios prontos: a API não importa nada do banco de dados.
+ * pastaWeb (opcional): pasta com a interface React compilada (web/dist), servida no mesmo endereço.
  */
-export function criarApp(repositorios) {
+export function criarApp(repositorios, { pastaWeb = null } = {}) {
   const app = express();
   app.disable("x-powered-by");
 
@@ -34,10 +36,10 @@ export function criarApp(repositorios) {
 
   app.use(express.json({ limit: "10kb" }));
 
-  app.get("/", (req, res) => {
+  const informacoes = (req, res) => {
     res.json({
       nome: "API do IndoorView",
-      versao: "2.0.0",
+      versao: "2.1.0",
       recursos: {
         campanhas: "/api/campanhas",
         anunciantes: "/api/anunciantes",
@@ -45,11 +47,23 @@ export function criarApp(repositorios) {
       },
       documentacao: "docs/etapa-07.md"
     });
-  });
+  };
+  app.get("/api", informacoes);
+  if (!pastaWeb) app.get("/", informacoes);
 
   app.use("/api/campanhas", criarRotasCampanhas(repositorios));
   app.use("/api/anunciantes", criarRotasAnunciantes(repositorios));
   app.use("/api/estabelecimentos", criarRotasEstabelecimentos(repositorios));
+
+  // Interface React (Etapa 08): arquivos estáticos e, para as rotas da interface
+  // (/campanhas/3, /anunciantes...), o index.html, pois quem resolve essas rotas é o React Router.
+  if (pastaWeb) {
+    app.use(express.static(pastaWeb));
+    app.use((req, res, next) => {
+      if ((req.method !== "GET" && req.method !== "HEAD") || req.path === "/api" || req.path.startsWith("/api/")) return next();
+      res.sendFile(join(pastaWeb, "index.html"));
+    });
+  }
 
   // Rota inexistente.
   app.use((req, res, next) => {

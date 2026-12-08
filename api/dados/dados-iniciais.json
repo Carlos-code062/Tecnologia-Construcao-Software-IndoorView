@@ -25,7 +25,7 @@
       "anuncianteId": 2,
       "descricao": "Divulgação do cardápio do restaurante.",
       "inicio": "2026-09-01",
-      "fim": "2026-09-30",
+      "fim": "2027-06-30",
       "estabelecimentoId": 2
     },
     {
@@ -33,8 +33,8 @@
       "nome": "Campanha Loja Tech",
       "anuncianteId": 3,
       "descricao": "Ofertas de produtos de tecnologia.",
-      "inicio": "2026-08-01",
-      "fim": "2026-08-20",
+      "inicio": "2027-07-01",
+      "fim": "2027-07-31",
       "estabelecimentoId": 3
     }
   ]

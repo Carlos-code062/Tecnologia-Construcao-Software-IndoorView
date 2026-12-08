@@ -4,3 +4,4 @@ api/dados/*.tmp
 api/dados/*.db
 api/dados/*.db-wal
 api/dados/*.db-shm
+web/dist/

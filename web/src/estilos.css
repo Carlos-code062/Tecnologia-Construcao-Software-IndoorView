@@ -1,0 +1,264 @@
+/* Mesma identidade visual das Etapas 02 a 05 (src/css/style.css), adaptada aos componentes React. */
+:root {
+  --background: #f3f6fa;
+  --surface: #ffffff;
+  --primary: #1f2937;
+  --primary-hover: #374151;
+  --accent: #2563eb;
+  --danger: #b91c1c;
+  --text: #1f2937;
+  --text-muted: #52606d;
+  --border: #d7dee7;
+  --shadow: 0 8px 24px rgb(15 23 42 / 8%);
+  --radius: 12px;
+  --content-width: 1180px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { font-size: 16px; }
+
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--background);
+}
+
+#raiz { min-height: 100vh; display: flex; flex-direction: column; }
+
+/* ---------- Cabeçalho, navegação e rodapé ---------- */
+.cabecalho {
+  padding: 28px max(24px, calc((100% - var(--content-width)) / 2));
+  color: #fff;
+  background: var(--primary);
+}
+.cabecalho h1 { font-size: clamp(1.75rem, 3vw, 2.25rem); line-height: 1.15; }
+.cabecalho h1 a { color: inherit; text-decoration: none; }
+.cabecalho p { margin: 6px 0 22px; color: #d7dee7; }
+
+.navegacao { display: flex; flex-wrap: wrap; gap: 10px; }
+.navegacao a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 8px;
+  color: #fff;
+  background: var(--primary-hover);
+  text-decoration: none;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+.navegacao a:hover,
+.navegacao a:focus-visible,
+.navegacao a.active { background: var(--accent); }
+.navegacao a:hover { transform: translateY(-1px); }
+
+.rodape { padding: 24px; text-align: center; color: #fff; background: var(--primary); }
+
+a:focus-visible, button:focus-visible, input:focus-visible,
+textarea:focus-visible, select:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+
+main {
+  width: min(100% - 48px, var(--content-width));
+  margin: 36px auto;
+  flex: 1;
+}
+
+section + section { margin-top: 36px; }
+h2 { margin-bottom: 20px; font-size: clamp(1.35rem, 2vw, 1.75rem); }
+
+/* ---------- Títulos de página com ações ---------- */
+.topo-pagina {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 20px;
+}
+.topo-pagina h2 { margin: 0; }
+.acoes { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* ---------- Botões ---------- */
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  background: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.botao--secundario { color: var(--text); background: #e8eef5; }
+.botao--perigo { background: var(--danger); }
+.botao--link { min-height: auto; padding: 0; color: #1d4ed8; background: none; text-decoration: underline; }
+.botao:disabled { opacity: 0.65; cursor: wait; }
+
+/* ---------- Cartões e grades ---------- */
+.grade {
+  display: grid;
+  grid-template-columns: repeat(var(--colunas, 3), minmax(0, 1fr));
+  gap: 20px;
+}
+.grade--4 { --colunas: 4; }
+.grade--2 { --colunas: 2; }
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.cartao h3 { margin-bottom: 12px; line-height: 1.3; }
+.cartao p { margin-bottom: 8px; color: var(--text-muted); overflow-wrap: anywhere; }
+.cartao .botao { margin-top: auto; }
+
+.indicador strong { display: block; font-size: 2rem; color: var(--text); }
+
+.etiqueta {
+  align-self: flex-start;
+  margin-bottom: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.etiqueta--ativa { background: #dcfce7; color: #166534; }
+.etiqueta--futura { background: #dbeafe; color: #1e40af; }
+.etiqueta--encerrada { background: #e5e7eb; color: #374151; }
+
+/* ---------- Detalhes ---------- */
+.detalhes {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 12px 24px;
+  margin-bottom: 24px;
+}
+.detalhes dt { font-weight: 700; }
+.detalhes dd { color: var(--text-muted); overflow-wrap: anywhere; }
+
+/* ---------- Formulários ---------- */
+.formulario {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.formulario--estreito { max-width: 900px; }
+.campo { display: flex; min-width: 0; flex-direction: column; gap: 7px; }
+.campo--largo, .formulario__acoes, .formulario > .mensagem { grid-column: 1 / -1; }
+.formulario__acoes { display: flex; flex-wrap: wrap; gap: 10px; }
+label { font-weight: 700; }
+.opcional { font-weight: 400; color: var(--text-muted); }
+
+input, textarea, select {
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 12px;
+  border: 1px solid #aeb9c7;
+  border-radius: 8px;
+  color: var(--text);
+  background: #fff;
+  font: inherit;
+}
+textarea { min-height: 112px; resize: vertical; }
+[aria-invalid="true"] { border: 2px solid var(--danger); }
+.erro-campo { color: #991b1b; font-size: 0.9rem; }
+.previa-status { padding: 11px 12px; background: #e8eef5; border-radius: 8px; font-weight: 700; }
+
+/* ---------- Filtros ---------- */
+.filtros {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.filtros > .campo { flex: 1 1 200px; }
+
+/* ---------- Mensagens e estados ---------- */
+.mensagem { padding: 16px; margin-block: 16px; border-radius: 8px; }
+.mensagem .botao { margin-top: 12px; }
+.erro { background: #fff1f2; color: #991b1b; }
+.sucesso { background: #ecfdf5; color: #065f46; }
+.carregando { background: #eff6ff; color: #1e40af; }
+.vazio { background: #f8fafc; color: var(--text-muted); border: 1px dashed var(--border); }
+.resultado { margin-bottom: 16px; color: var(--text-muted); }
+
+.notificacoes {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(380px, calc(100% - 32px));
+}
+.notificacoes .mensagem { margin: 0; box-shadow: var(--shadow); }
+
+/* ---------- Anunciantes ---------- */
+.layout-anunciantes {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.layout-anunciantes .formulario { grid-template-columns: 1fr; }
+.cartao .acoes { margin-top: auto; padding-top: 8px; }
+
+/* ---------- Janela de confirmação ---------- */
+dialog {
+  width: min(480px, calc(100% - 32px));
+  margin: auto;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+dialog::backdrop { background: rgb(15 23 42 / 65%); }
+dialog h2 { font-size: 1.3rem; margin-bottom: 12px; }
+dialog p { margin-bottom: 20px; }
+
+.notificacoes .mensagem { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.fechar-aviso { min-height: auto; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-size: 1.2rem; line-height: 1; cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+
+/* ---------- Responsividade (mesmos breakpoints das etapas anteriores) ---------- */
+@media (max-width: 1024px) {
+  .cabecalho { padding-inline: 28px; }
+  main { width: min(100% - 40px, var(--content-width)); margin-block: 30px; }
+  .grade, .grade--4 { --colunas: 2; }
+  .layout-anunciantes { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 600px) {
+  .cabecalho { padding: 22px 16px; }
+  .cabecalho p { margin-bottom: 18px; }
+  .navegacao { flex-direction: column; }
+  .navegacao a { width: 100%; }
+  main { width: min(100% - 32px, var(--content-width)); margin-block: 24px; }
+  .grade, .grade--4, .grade--2 { --colunas: 1; }
+  .formulario { grid-template-columns: 1fr; gap: 16px; padding: 20px; }
+  .detalhes { grid-template-columns: 1fr; gap: 4px; }
+  .detalhes dd { margin-bottom: 10px; }
+  .acoes .botao, .formulario__acoes .botao { flex: 1 1 100%; }
+  .rodape { padding: 20px 16px; }
+}

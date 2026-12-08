@@ -499,6 +499,6 @@ Os testes (`api/test/api.test.js`, com `node:test`) usam um banco em memória no
 - **Contrato da campanha:** `anunciante` (texto) virou `anuncianteId` e `estabelecimento` (chave como `"shopping"`) virou `estabelecimentoId`. As respostas trazem também `anuncianteNome` e `estabelecimentoNome`.
 - **Ids:** passaram de texto (UUID) para números inteiros gerados pelo banco. Um id que não é número na URL retorna 400.
 - A versão da Etapa 06 continua preservada na tag `etapa-06`.
-- **Front-end:** a interface (`src/`) ainda usa o serviço simulado da Etapa 05, que grava no navegador. A ligação da interface com esta API fica para a próxima etapa.
+- **Front-end:** a interface antiga (`src/`) usa o serviço simulado da Etapa 05. A interface React da Etapa 08 (`web/`) consome esta API.
 - Estabelecimentos só podem ser consultados pela API; o cadastro de estabelecimentos e de telas fica para uma etapa futura (seção 5).
 - Não há autenticação: qualquer cliente com acesso à porta pode alterar os dados.
